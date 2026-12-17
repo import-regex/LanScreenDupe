@@ -23,7 +23,7 @@ object HttpServer {
         }
 
         val viewOnlyHtml = try { context.assets.open("index.html").bufferedReader().useLines { lines ->
-                lines.filterIndexed { index, _ -> index !in 56..102 }.joinToString("\n")
+                lines.filterIndexed { index, _ -> index !in 56..129 }.joinToString("\n")
             }
         } catch (e: Exception) {
             "Error loading index.html: ${e.message}"
@@ -33,7 +33,7 @@ object HttpServer {
             server = embeddedServer(CIO, port = 8080, host = "0.0.0.0") {
                 routing {
                     get("/") {
-                        if (ScreenCaptureService.rcsOn) { //probably bloating with conditions; only using clientHtml might be a better UX too
+                        if (MediaCaptureService.rcsOn && !MediaCaptureService.useCameraCapture || MediaCaptureService.useCameraCapture) {
                             call.respondText(clientHtml, ContentType.Text.Html)
                         } else {
                             call.respondText(viewOnlyHtml, ContentType.Text.Html)
@@ -41,14 +41,14 @@ object HttpServer {
                     }
                     get("/offer") {
                         try {
-                            call.respondText(ScreenCaptureService.getOffer())
+                            call.respondText(MediaCaptureService.getOffer())
                         } catch (e: Exception) {
                             val errorLog = "Offer error: ${e.message}\n${e.stackTraceToString()}"
                             call.respondText(errorLog, status = HttpStatusCode.InternalServerError)
                         }
                     }
                     post("/answer") {
-                        ScreenCaptureService.setAnswer(call.receiveText())
+                        MediaCaptureService.setAnswer(call.receiveText())
                         call.respondText("OK")
                     }
                     get("/info") {

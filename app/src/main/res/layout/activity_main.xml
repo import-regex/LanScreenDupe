@@ -19,12 +19,68 @@
             android:ellipsize="end"
             android:maxLines="3"
             android:minLines="3"
-            android:text="Initializing..."
+            android:text="Enable any media mode:"
             android:textColor="#20FFC4"
             android:textSize="18sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/labelVideo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Video Mode"
+            android:textColor="#A0A0A0"
+            android:textAllCaps="true"
+            android:textSize="12sp"
+            app:layout_constraintStart_toStartOf="@id/statusText"
+            app:layout_constraintTop_toBottomOf="@id/statusText" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/videoToggleGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            app:singleSelection="true"
+            app:selectionRequired="true"
+            app:checkedButton="@+id/btnVideoOff"
+            app:layout_constraintStart_toStartOf="@id/statusText"
+            app:layout_constraintTop_toBottomOf="@id/labelVideo">
+            <Button android:id="@+id/btnVideoOff" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="OFF" android:textColor="#FFFFFF" />
+            <Button android:id="@+id/btnVideoScr" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="SCR" android:textColor="#FFFFFF" />
+            <Button android:id="@+id/btnVideoEnv" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="ENV" android:textColor="#FFFFFF" />
+            <Button android:id="@+id/btnVideoSlf" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="SLF" android:textColor="#FFFFFF" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <TextView
+            android:id="@+id/labelAudio"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Audio Mode"
+            android:textColor="#A0A0A0"
+            android:textAllCaps="true"
+            android:textSize="12sp"
+            app:layout_constraintStart_toStartOf="@id/statusText"
+            app:layout_constraintTop_toBottomOf="@id/videoToggleGroup" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/audioToggleGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            app:singleSelection="true"
+            app:selectionRequired="true"
+            app:checkedButton="@+id/btnAudioOff"
+            app:layout_constraintStart_toStartOf="@id/statusText"
+            app:layout_constraintTop_toBottomOf="@id/labelAudio">
+            <Button android:id="@+id/btnAudioOff" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="OFF" android:textColor="#FFFFFF" />
+            <Button android:id="@+id/btnAudioMic" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="MIC" android:textColor="#FFFFFF" />
+            <Button android:id="@+id/btnAudioMicRaw" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="MIC (raw)" android:textColor="#FFFFFF" />
+            <!--<Button android:id="@+id/btnAudioSpk" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="SPK" android:textColor="#FFFFFF" />-->
+        </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <TextView
             android:id="@+id/labelBitrate"
@@ -36,7 +92,7 @@
             android:textAllCaps="true"
             android:textSize="12sp"
             app:layout_constraintStart_toStartOf="@id/statusText"
-            app:layout_constraintTop_toBottomOf="@id/statusText" />
+            app:layout_constraintTop_toBottomOf="@id/audioToggleGroup" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/bitrateToggleGroup"
@@ -175,33 +231,83 @@
             app:layout_constraintBaseline_toBaselineOf="@id/qualityDisplayContainer"
             app:layout_constraintStart_toEndOf="@id/qualityDisplayContainer" />
 
-        <TextView
-            android:id="@+id/labelAudio"
+        <LinearLayout
+            android:id="@+id/cameraZoomContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Audio Mode"
-            android:textColor="#A0A0A0"
-            android:textAllCaps="true"
-            android:textSize="12sp"
+            android:orientation="vertical"
+            android:visibility="gone"
             app:layout_constraintStart_toStartOf="@id/statusText"
-            app:layout_constraintTop_toBottomOf="@id/qualityDenominator" />
+            app:layout_constraintTop_toBottomOf="@id/qualityDisplayContainer">
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/audioToggleGroup"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:singleSelection="true"
-            app:selectionRequired="true"
-            app:checkedButton="@+id/btnAudioOff"
-            app:layout_constraintStart_toStartOf="@id/statusText"
-            app:layout_constraintTop_toBottomOf="@id/labelAudio">
-            <Button android:id="@+id/btnAudioOff" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="OFF" android:textColor="#FFFFFF" />
-            <Button android:id="@+id/btnAudioMic" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="MIC" android:textColor="#FFFFFF" />
-            <Button android:id="@+id/btnAudioMicRaw" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="MIC (raw)" android:textColor="#FFFFFF" />
-            <!--<Button android:id="@+id/btnAudioSpk" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:text="SPK" android:textColor="#FFFFFF" />-->
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+            <TextView
+                android:id="@+id/labelCameraZoom"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Camera Zoom"
+                android:textColor="#A0A0A0"
+                android:textAllCaps="true"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <EditText
+                    android:id="@+id/customCameraZoom"
+                    android:layout_width="64dp"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:text="1.0"
+                    android:textColor="#FFFFFF"
+                    android:backgroundTint="#20FFC4"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnZoomMinus1"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:minWidth="48dp"
+                    android:text="-1"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnZoomMinus01"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="48dp"
+                    android:text="-0.1"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnZoomPlus01"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="48dp"
+                    android:text="+0.1"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnZoomPlus1"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="48dp"
+                    android:text="+1"
+                    android:textColor="#FFFFFF" />
+            </LinearLayout>
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAccessibility"
@@ -213,7 +319,7 @@
             android:textColor="#20FFC4"
             app:strokeColor="#ff3055"
             app:layout_constraintStart_toStartOf="@id/statusText"
-            app:layout_constraintTop_toBottomOf="@id/audioToggleGroup" />
+            app:layout_constraintTop_toBottomOf="@id/cameraZoomContainer" />
 
 
         <TextView

@@ -31,7 +31,10 @@ class MainActivity : AppCompatActivity() {
     var fpsEdit: EditText? = null
     var fpsToggleGroup: MaterialButtonToggleGroup? = null
     var qualityText: TextView? = null
+    var videoMode: String = "OFF"
+    private var pendingVideoMode: String = "OFF"
     var audioMode: String = "OFF"
+    private var pendingAudioMode: String = "OFF"
     var durationEdit: EditText? = null
     var durationToggleGroup: MaterialButtonToggleGroup? = null
 
@@ -41,37 +44,70 @@ class MainActivity : AppCompatActivity() {
             val btn = findViewById<MaterialButton>(R.id.btnAccessibility) ?: return
             btn.strokeColor = ColorStateList.valueOf(if (isReady) 0xFF50FF50.toInt() else 0xFFFF3055.toInt())
             btn.text = if (isReady) "Remote Control Active" else "Grant Remote Control Permission"
-            ScreenCaptureService.rcsOn=isReady
+            MediaCaptureService.rcsOn=isReady
         }
     }
 
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
-        if (permissions[Manifest.permission.RECORD_AUDIO] ?: false) {
-            ScreenCaptureService.activeAudioMode= audioMode
+        if (permissions[Manifest.permission.RECORD_AUDIO] == true) {
+            audioMode = pendingAudioMode
+            MediaCaptureService.activeAudioMode = pendingAudioMode
+            ensureServerStarted()
         } else {
             statusTextView?.text = "Microphone permission required for audio!"
             findViewById<MaterialButtonToggleGroup>(R.id.audioToggleGroup)?.check(R.id.btnAudioOff)
         }
     }
+/*Dev notes on camera capture. Most devices severely limit the settings you can apply on the camera capture.
+ Theoretically there are APIs to pick sensors, adjust camera settings during capture and so on, but you're lucky to even get digital camera zoom working on most devices.
+This is why even though this app's purpose was for photography it was first made for screen sharing and direct camera capture was added on last.*/
+    private val cameraPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            videoMode = pendingVideoMode
+            MediaCaptureService.useCameraCapture = true
+            MediaCaptureService.activeVideoMode = pendingVideoMode
+            MediaCaptureService.projectionData = null
+            findViewById<android.view.View>(R.id.cameraZoomContainer)?.visibility = android.view.View.VISIBLE
+            ensureServerStarted()
+        } else {
+            statusTextView?.text = "Camera permission denied!"
+            findViewById<MaterialButtonToggleGroup>(R.id.videoToggleGroup)?.check(R.id.btnVideoOff)
+        }
+    }
 
     private val screenCapturePermissionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK && result.data != null) {
-            ScreenCaptureService.projectionData = result.data
-            val serviceIntent = Intent(this, ScreenCaptureService::class.java)
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                startForegroundService(serviceIntent)
-            } else {
-                startService(serviceIntent)
-            }
-
-            val ip = getLocalIpAddress()
-            if (ip == null) {
-                statusTextView?.text = "You need a valid wireless connection! http://localhost:8080/info for details."
-            } else {
-                statusTextView?.text = "Ready! Visit http://${ip}:8080\nOr http://${ip}:8080/info for more info"
-            }
+            videoMode = "SCR"
+            MediaCaptureService.useCameraCapture = false
+            MediaCaptureService.activeVideoMode = "SCR"
+            MediaCaptureService.projectionData = result.data
+            findViewById<android.view.View>(R.id.cameraZoomContainer)?.visibility = android.view.View.GONE
+            startCaptureService()
         } else {
-            statusTextView?.text = "Cannot run without permission!"
+            statusTextView?.text = "Screen capture permission denied!"
+            findViewById<MaterialButtonToggleGroup>(R.id.videoToggleGroup)?.check(R.id.btnVideoOff)
+        }
+    }
+
+    private fun ensureServerStarted() {
+        if (MediaCaptureService.instance == null) {
+            startCaptureService()
+        }
+    }
+
+    private fun startCaptureService() {
+        val serviceIntent = Intent(this, MediaCaptureService::class.java)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent)
+        } else {
+            startService(serviceIntent)
+        }
+
+        val ip = getLocalIpAddress()
+        if (ip == null) {
+            statusTextView?.text = "You need a valid wireless connection! http://localhost:8080/info for details."
+        } else {
+            statusTextView?.text = "Ready! Visit http://${ip}:8080\nOr http://${ip}:8080/info for more info"
         }
     }
 
@@ -119,7 +155,7 @@ class MainActivity : AppCompatActivity() {
         updateAccessibilityButton()
 
         if (savedInstanceState == null) {
-            statusTextView?.text = "Waiting for permission..."
+            statusTextView?.text = "Select a video or audio mode to start..."
 
             //The swipe duration field is a workaround for older API levels, where detailed swipe motions only execute fully pre-defined paths and time durations.
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N) {
@@ -127,7 +163,6 @@ class MainActivity : AppCompatActivity() {
             }
             //There were plans to implement system audio capture, but I couldn't make it work. The existing option for microphone capture with no echo cancellation is close enough
             //if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) { findViewById<android.view.View>(R.id.btnAudioSpk)?.visibility = android.view.View.GONE }
-            screenCapturePermissionLauncher.launch((getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager).createScreenCaptureIntent())
         }
     }
 
@@ -141,11 +176,11 @@ class MainActivity : AppCompatActivity() {
     }
     private fun setSwipeDuration(value: Long){
         // According to the IDE you can "RemoteControlService.swipeDuration = value", but it doesn't actually work for a service that is a separate process
-        ScreenCaptureService.sendRCSCommand(this, "set_swipe_duration", value.toFloat(), 0f)
+        MediaCaptureService.sendRCSCommand(this, "set_swipe_duration", value.toFloat(), 0f)
     }
     private fun updateAccessibilityButton() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-            ScreenCaptureService.sendRCSCommand(this, "get_status")
+            MediaCaptureService.sendRCSCommand(this, "get_status")
         } else {
             findViewById<MaterialButton>(R.id.btnAccessibility)?.apply {
                 text = "Remote taps require Android 7+"
@@ -166,12 +201,13 @@ class MainActivity : AppCompatActivity() {
 
         bitrateEdit?.doAfterTextChanged {
             val value = it?.toString()?.toIntOrNull() ?: 5
-            ScreenCaptureService.activeBitrateMbps = value
+            MediaCaptureService.activeBitrateMbps = value
         }
         fpsEdit?.doAfterTextChanged {
             val value = it?.toString()?.toIntOrNull() ?: 16
-            ScreenCaptureService.activeFps = value
+            MediaCaptureService.activeFps = value
         }
+
         durationEdit?.doAfterTextChanged {
             val value = it?.toString()?.toLongOrNull() ?: 300L
             // According to the IDE you can "RemoteControlService.swipeDuration = value", but it doesn't actually work for a service that is a separate process
@@ -191,7 +227,7 @@ class MainActivity : AppCompatActivity() {
                 if (value.isNotEmpty()) { //only apply if value is valid
                     //the "" + isNotEmpty() procedure affirms values are set if ui is properly functioning
                     bitrateEdit?.setText(value)
-                    ScreenCaptureService.activeBitrateMbps = value.toIntOrNull() ?: 5
+                    MediaCaptureService.activeBitrateMbps = value.toIntOrNull() ?: 5
                 }
             }
         }
@@ -208,7 +244,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (value.isNotEmpty()) {
                     fpsEdit?.setText(value)
-                    ScreenCaptureService.activeFps = value.toIntOrNull() ?: 16
+                    MediaCaptureService.activeFps = value.toIntOrNull() ?: 16
                 }
             }
         }
@@ -225,7 +261,52 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (value.isNotEmpty()) {
                     qualityText?.text = value
-                    ScreenCaptureService.activeQuality = value.toFloatOrNull() ?: 1.0f
+                    MediaCaptureService.activeQuality = value.toFloatOrNull() ?: 1.0f
+                }
+            }
+        }
+
+        findViewById<MaterialButtonToggleGroup>(R.id.videoToggleGroup).addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (isChecked) {
+                val value = when (checkedId) {
+                    R.id.btnVideoOff -> "OFF"
+                    R.id.btnVideoScr -> "SCR"
+                    R.id.btnVideoEnv -> "ENV"
+                    R.id.btnVideoSlf -> "SLF"
+                    else -> ""
+                }
+                if (value.isNotEmpty()) {
+                    when (value) {
+                        "OFF" -> {
+                            videoMode = "OFF"
+                            MediaCaptureService.activeVideoMode = "OFF"
+                            MediaCaptureService.useCameraCapture = false
+                            findViewById<android.view.View>(R.id.cameraZoomContainer)?.visibility = android.view.View.GONE
+                        }
+                        "SCR" -> {
+                            if (MediaCaptureService.projectionData != null) {
+                                videoMode = "SCR"
+                                MediaCaptureService.useCameraCapture = false
+                                MediaCaptureService.activeVideoMode = "SCR"
+                                findViewById<android.view.View>(R.id.cameraZoomContainer)?.visibility = android.view.View.GONE
+                                startCaptureService()
+                            } else {
+                                screenCapturePermissionLauncher.launch((getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager).createScreenCaptureIntent())
+                            }
+                        }
+                        "ENV", "SLF" -> {
+                            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                videoMode = value
+                                MediaCaptureService.useCameraCapture = true
+                                MediaCaptureService.activeVideoMode = value
+                                findViewById<android.view.View>(R.id.cameraZoomContainer)?.visibility = android.view.View.VISIBLE
+                                ensureServerStarted()
+                            } else {
+                                pendingVideoMode = value
+                                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -240,14 +321,31 @@ class MainActivity : AppCompatActivity() {
                     else -> ""
                 }
                 if (value.isNotEmpty()) {
-                    if (value != "OFF" && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    if (value == "OFF") {
+                        audioMode = "OFF"
+                        MediaCaptureService.activeAudioMode = "OFF"
+                    } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        audioMode = value
+                        MediaCaptureService.activeAudioMode = value
+                        ensureServerStarted()
+                    } else {
+                        pendingAudioMode = value
                         audioPermissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
                     }
-                    audioMode = value
-                    ScreenCaptureService.activeAudioMode = value
                 }
             }
         }
+
+        val zoomEdit = findViewById<EditText>(R.id.customCameraZoom)
+        MediaCaptureService.onZoomReset = { zoomEdit?.setText("1.0") }
+        val adjustZoom: (Float) -> Unit = { delta ->
+            val applied = MediaCaptureService.applyCameraZoom(MediaCaptureService.activeCameraZoom + delta)
+            zoomEdit?.setText(String.format(java.util.Locale.US, "%.1f", applied))
+        }
+        findViewById<MaterialButton>(R.id.btnZoomMinus1)?.setOnClickListener { adjustZoom(-1f) }
+        findViewById<MaterialButton>(R.id.btnZoomMinus01)?.setOnClickListener { adjustZoom(-0.1f) }
+        findViewById<MaterialButton>(R.id.btnZoomPlus01)?.setOnClickListener { adjustZoom(0.1f) }
+        findViewById<MaterialButton>(R.id.btnZoomPlus1)?.setOnClickListener { adjustZoom(1f) }
 
         findViewById<MaterialButton>(R.id.btnAccessibility).setOnClickListener {
             val intent = Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -257,7 +355,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButtonToggleGroup>(R.id.coordinateLocking).addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
                 val locked = (checkedId == R.id.btnYes)
-                ScreenCaptureService.isCoordinateLocked = locked
+                MediaCaptureService.isCoordinateLocked = locked
             }
         }
 
@@ -292,3 +390,4 @@ class MainActivity : AppCompatActivity() {
         durationToggleGroup = null
     }
 }
+

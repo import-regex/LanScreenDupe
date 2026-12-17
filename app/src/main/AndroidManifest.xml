@@ -12,6 +12,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <!-- UI and Interaction -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!--Custom signature permission for private intent broadcasts even with exported receivers.
@@ -51,10 +54,10 @@
 
         <!--android:stopWithTask="true" //intended behavior is "true", but false works correctly-->
         <service
-            android:name=".ScreenCaptureService"
+            android:name=".MediaCaptureService"
             android:enabled="true"
             android:stopWithTask="false"
-            android:foregroundServiceType="mediaProjection|microphone" />
+            android:foregroundServiceType="mediaProjection|camera|microphone" />
 
         <service
             android:name=".RemoteControlService"
